@@ -1269,12 +1269,11 @@ TEST_CASE_METHOD(GlobalFixture, "Int32OffsetReaderTest") {
   REQUIRE(maybe_graph_info.status().ok());
   auto graph_info = maybe_graph_info.value();
 
-  auto edge_info =
-      graph_info->GetEdgeInfo("Person", "ACTED_IN", "Movie");
+  auto edge_info = graph_info->GetEdgeInfo("Person", "ACTED_IN", "Movie");
   REQUIRE(edge_info != nullptr);
 
-  for (auto adj_list_type : {AdjListType::ordered_by_source,
-                             AdjListType::ordered_by_dest}) {
+  for (auto adj_list_type :
+       {AdjListType::ordered_by_source, AdjListType::ordered_by_dest}) {
     auto maybe_offset = util::GetAdjListOffsetOfVertex(
         edge_info, graph_info->GetPrefix(), adj_list_type, 0);
     REQUIRE(maybe_offset.status().ok());

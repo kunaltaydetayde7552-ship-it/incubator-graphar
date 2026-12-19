@@ -24,8 +24,8 @@
 #include "arrow/util/config.h"
 #endif
 #include "arrow/api.h"
-#include "arrow/csv/api.h"
 #include "arrow/compute/api.h"
+#include "arrow/csv/api.h"
 #include "arrow/filesystem/api.h"
 #include "arrow/io/api.h"
 #include "parquet/arrow/reader.h"
