@@ -1260,6 +1260,39 @@ TEST_CASE_METHOD(GlobalFixture, "EmptyChunkTest") {
   }
 }
 
+TEST_CASE_METHOD(GlobalFixture, "Int32OffsetReaderTest") {
+  // The Neo4j fixtures were written by Spark and store offset columns as
+  // int32.  Both adjacency-list orientations must still expose the public
+  // Int64 offset API.
+  auto maybe_graph_info =
+      GraphInfo::Load(test_data_dir + "/neo4j/MovieGraph.graph.yml");
+  REQUIRE(maybe_graph_info.status().ok());
+  auto graph_info = maybe_graph_info.value();
+
+  auto edge_info =
+      graph_info->GetEdgeInfo("Person", "ACTED_IN", "Movie");
+  REQUIRE(edge_info != nullptr);
+
+  for (auto adj_list_type : {AdjListType::ordered_by_source,
+                             AdjListType::ordered_by_dest}) {
+    auto maybe_offset = util::GetAdjListOffsetOfVertex(
+        edge_info, graph_info->GetPrefix(), adj_list_type, 0);
+    REQUIRE(maybe_offset.status().ok());
+    REQUIRE(maybe_offset.value().first >= 0);
+    REQUIRE(maybe_offset.value().second >= maybe_offset.value().first);
+
+    auto maybe_reader = AdjListOffsetArrowChunkReader::Make(
+        graph_info, "Person", "ACTED_IN", "Movie", adj_list_type);
+    REQUIRE(maybe_reader.status().ok());
+    auto reader = maybe_reader.value();
+    REQUIRE(reader->seek(0).ok());
+    auto maybe_chunk = reader->GetChunk();
+    REQUIRE(maybe_chunk.status().ok());
+    REQUIRE(maybe_chunk.value() != nullptr);
+    REQUIRE(maybe_chunk.value()->type_id() == arrow::Type::INT64);
+  }
+}
+
 TEST_CASE_METHOD(GlobalFixture, "JSON_TEST") {
   // read file and construct graph info
   std::string path = test_data_dir + "/ldbc_sample/json/LdbcSample.graph.yml";
